@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f5f6f8">
+<title>Coin Catch</title>
+<script>if(/rec/.test(location.hash)||/[?&]rec\b/.test(location.search))document.documentElement.classList.add("rec")</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--pink:#FE2C55;--cyan:#25F4EE;--gold:#FFC83D;--gold-d:#E8A100;--ink:#161823;--muted:#7b7d86;--line:rgba(22,24,35,.08)}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:"Inter",-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:#f5f6f8;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:
+  radial-gradient(60% 40% at 8% 0%,rgba(254,44,85,.10),transparent 70%),
+  radial-gradient(60% 40% at 100% 28%,rgba(37,244,238,.12),transparent 70%),
+  radial-gradient(70% 50% at 50% 110%,rgba(255,200,61,.18),transparent 70%)}
+.app{position:relative;height:100vh;height:100dvh;width:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:12px;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 14px)}
+
+/* header */
+.hdr{position:relative;background:rgba(255,255,255,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:22px;padding:14px 14px 12px;box-shadow:0 8px 24px rgba(22,24,35,.06)}
+.hdr-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-ico{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,#fff3c4,#ffd76a);box-shadow:inset 0 0 0 1px rgba(232,161,0,.25);font-size:22px;flex:none}
+h1{font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.brand p{font-size:12.5px;color:var(--muted);font-weight:500;margin-top:2px;white-space:nowrap}
+.pill{display:flex;align-items:center;gap:7px;padding:6px 13px 6px 6px;border-radius:999px;background:linear-gradient(180deg,#fffaf0,#fff0c4);border:1px solid rgba(232,161,0,.3);font-weight:800;font-size:16px;font-variant-numeric:tabular-nums;color:#7a4b00;box-shadow:0 4px 12px rgba(232,161,0,.18);flex:none}
+.pill.bump{animation:bump .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes bump{0%{transform:scale(1)}35%{transform:scale(1.16)}100%{transform:scale(1)}}
+.coin-ico{display:inline-block;width:24px;height:24px;border-radius:50%;position:relative;flex:none;
+  background:radial-gradient(circle at 35% 30%,#fff6c8 0 10%,#ffd84a 32%,#f5b301 72%,#d48a00 100%);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.35),inset 0 -2px 0 rgba(150,90,0,.35),0 1px 2px rgba(150,90,0,.3)}
+.coin-ico::after{content:"";position:absolute;inset:5px;border-radius:50%;border:2px solid rgba(160,95,0,.35)}
+.coin-ico.lg{width:40px;height:40px}
+.coin-ico.lg::after{inset:8px;border-width:3px}
+.progress{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+.dots{display:flex;gap:8px}
+.dot{width:22px;height:22px;border-radius:50%;border:2px solid #dfe1e6;background:#fff;position:relative;transition:border-color .3s,background .3s,box-shadow .3s}
+.dot.on{border-color:var(--pink);background:linear-gradient(135deg,#ff6a86,var(--pink));box-shadow:0 0 0 4px rgba(254,44,85,.14),0 4px 10px rgba(254,44,85,.35);animation:pop .5s cubic-bezier(.3,1.7,.5,1)}
+.dot.on::after{content:"";position:absolute;left:6px;top:2.5px;width:5px;height:9px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+@keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+.prog-label{font-size:12.5px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* stage */
+.stage{position:relative;flex:1;min-height:0;border-radius:26px;background:radial-gradient(90% 50% at 50% 0%,#fff 0%,rgba(255,255,255,0) 70%),linear-gradient(180deg,#ffffff 0%,#f9f9fc 100%);border:1px solid var(--line);box-shadow:0 14px 40px rgba(22,24,35,.08);overflow:hidden;touch-action:none}
+.stage.jolt{animation:jolt .38s ease-out}
+@keyframes jolt{0%,100%{transform:translate(0,0)}20%{transform:translate(-4px,2px)}40%{transform:translate(4px,-2px)}60%{transform:translate(-2px,1px)}80%{transform:translate(2px,0)}}
+.stage canvas.game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:8px 14px;border-radius:999px;background:rgba(22,24,35,.78);color:#fff;font-size:13px;font-weight:600;white-space:nowrap;pointer-events:none;transition:opacity .4s;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.hint.hide{opacity:0}
+
+/* fx */
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+.float{position:fixed;z-index:60;pointer-events:none;font-weight:900;font-size:32px;color:#ffb800;-webkit-text-stroke:1.5px #fff;paint-order:stroke fill;text-shadow:0 3px 0 #d48a00,0 8px 18px rgba(212,138,0,.45);transform:translate(-50%,-50%);animation:floatUp 1.15s cubic-bezier(.2,.8,.3,1) forwards;letter-spacing:-.02em;white-space:nowrap}
+.float.small{font-size:19px;-webkit-text-stroke:1px #fff}
+.float.miss{color:#9aa0aa;text-shadow:0 2px 0 #c9ccd2;font-size:20px}
+@keyframes floatUp{0%{opacity:0;transform:translate(-50%,-30%) scale(.5)}18%{opacity:1;transform:translate(-50%,-70%) scale(1.18)}35%{transform:translate(-50%,-90%) scale(1)}100%{opacity:0;transform:translate(-50%,-230%) scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+
+/* overlays */
+.overlay{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(16,17,26,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
+.overlay.show{opacity:1;visibility:visible}
+.overlay.light{background:rgba(245,246,248,.55)}
+.modal{width:100%;max-width:360px;background:#fff;border-radius:28px;padding:24px 22px 22px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.25);transform:scale(.85) translateY(20px);transition:transform .5s cubic-bezier(.2,1.4,.4,1)}
+.overlay.show .modal{transform:none}
+.chest-wrap{position:relative;width:160px;height:136px;margin:-6px auto 4px;display:grid;place-items:center}
+.chest-wrap svg{position:relative;width:136px;height:auto;filter:drop-shadow(0 10px 16px rgba(200,30,60,.3));animation:chestFloat 2.4s ease-in-out infinite}
+.glow{position:absolute;inset:-10px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,80,.9) 0%,rgba(255,200,60,.35) 40%,transparent 70%);animation:pulse 1.8s ease-in-out infinite}
+.rays{position:absolute;width:260px;height:260px;left:50%;top:50%;margin:-130px 0 0 -130px;background:repeating-conic-gradient(from 0deg,rgba(255,196,40,.32) 0 9deg,transparent 9deg 30deg);-webkit-mask:radial-gradient(circle,#000 18%,transparent 66%);mask:radial-gradient(circle,#000 18%,transparent 66%);animation:spin 14s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{transform:scale(.92);opacity:.85}50%{transform:scale(1.06);opacity:1}}
+@keyframes chestFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.modal h2,.success h2{font-size:27px;font-weight:900;letter-spacing:-.03em}
+.total{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px;font-size:46px;font-weight:900;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.05}
+.grad{background:linear-gradient(180deg,#ffc928,#e08600);-webkit-background-clip:text;background-clip:text;color:transparent}
+.total-sub{font-size:13px;color:var(--muted);font-weight:600;margin-top:2px}
+.field{display:flex;align-items:center;gap:8px;margin:18px 0 12px;padding:5px 6px 5px 16px;height:56px;border-radius:16px;background:#f4f5f7;border:1.5px solid transparent;transition:border-color .2s,background .2s,box-shadow .2s;cursor:text}
+.field:focus-within{border-color:var(--pink);background:#fff;box-shadow:0 0 0 4px rgba(254,44,85,.12)}
+.field.err{animation:shake .4s;border-color:var(--pink)}
+.field input{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:16px;font-weight:600;color:var(--ink);outline:none;user-select:text;-webkit-user-select:text}
+.field input::placeholder{color:#a5a8b0;font-weight:500}
+.verify{flex:none;font-size:12px;font-weight:700;color:var(--muted);padding:8px 10px;border-radius:10px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;gap:5px;transition:all .25s}
+.verify.ok{color:#0a9e6b;background:#e8faf2;border-color:rgba(10,158,107,.25)}
+.btn{width:100%;height:56px;border:0;border-radius:16px;background:linear-gradient(180deg,#ff4a6e,var(--pink));color:#fff;font:inherit;font-size:18px;font-weight:800;letter-spacing:.01em;box-shadow:0 10px 24px rgba(254,44,85,.38),inset 0 1px 0 rgba(255,255,255,.3);cursor:pointer;transition:transform .12s;position:relative;overflow:hidden}
+.btn:active{transform:scale(.97)}
+.btn::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);animation:shine 2.6s ease-in-out infinite}
+@keyframes shine{0%,55%{left:-60%}100%{left:130%}}
+.proc-modal{max-width:300px;padding:34px 22px 30px}
+.loader{position:relative;width:60px;height:60px;margin:0 auto 20px;animation:spin .9s cubic-bezier(.55,.15,.45,.85) infinite}
+.loader::before{content:"";position:absolute;inset:8px;border-radius:50%;border:3px solid #f0f1f4}
+.loader i{position:absolute;left:50%;width:18px;height:18px;margin-left:-9px;border-radius:50%}
+.loader i:first-child{top:0;background:var(--pink);box-shadow:0 0 12px rgba(254,44,85,.6);animation:dotPulse .9s ease-in-out infinite}
+.loader i:last-child{bottom:0;background:var(--cyan);box-shadow:0 0 12px rgba(37,244,238,.7);animation:dotPulse .9s ease-in-out infinite reverse}
+@keyframes dotPulse{0%,100%{transform:scale(1)}50%{transform:scale(.7)}}
+.proc-modal p{font-size:16px;font-weight:700;line-height:1.4}
+.proc-modal p b{color:var(--pink)}
+.proc-modal small{display:block;margin-top:6px;font-size:12.5px;color:var(--muted);font-weight:500}
+.overlay.success{background:linear-gradient(180deg,#ffffff 0%,#fff4f7 55%,#fffbea 100%);backdrop-filter:none;-webkit-backdrop-filter:none}
+#confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.success-inner{position:relative;z-index:1;text-align:center;width:100%;max-width:360px;transform:scale(.9);opacity:0;transition:transform .6s cubic-bezier(.2,1.3,.4,1) .1s,opacity .4s .1s}
+.overlay.success.show .success-inner{transform:none;opacity:1}
+.chest-wrap.big{width:210px;height:180px;margin-bottom:10px}
+.chest-wrap.big svg{width:176px}
+.sent-to{color:var(--muted);font-weight:600;font-size:14px;margin-top:6px}
+.sent-to b{color:var(--ink)}
+.success .btn{margin-top:28px}
+.back{width:34px;height:34px;border-radius:50%;background:#f2f3f6;display:grid;place-items:center;flex:none;margin-right:-2px;transition:transform .15s}
+.back:active{transform:scale(.92)}
+.back::after{content:"";width:8px;height:8px;border:solid var(--ink);border-width:0 0 2.5px 2.5px;transform:translateX(1px) rotate(45deg)}
+.rec .back{display:none}
+
+/* ---------- game-specific ---------- */
+.hint{bottom:auto;top:62px}.goal{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;background:rgba(255,255,255,.9);border:1px solid var(--line);box-shadow:0 4px 14px rgba(22,24,35,.06);font-size:12.5px;font-weight:700;color:var(--ink);white-space:nowrap;pointer-events:none;z-index:2}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="hdr">
+    <div class="hdr-row">
+      <div class="brand">
+        <a class="back" href="./" aria-label="Back to games"></a>
+        <div class="brand-ico">💰</div>
+        <div>
+          <h1>Coin Catch</h1>
+          <p>Complete 3 actions to unlock</p>
+        </div>
+      </div>
+      <div class="pill" id="pill"><span class="coin-ico"></span><span id="coinCount">0</span></div>
+    </div>
+    <div class="progress">
+      <div class="dots"><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
+      <span class="prog-label" id="progLabel">0 / 3</span>
+    </div>
+  </header>
+  <main class="stage" id="stage">
+    <canvas class="game" id="game"></canvas>
+    <div class="goal">🎁 Catch 3 treasure chests</div>
+    <div class="hint" id="hint">👆 Drag to move the pouch</div>
+  </main>
+</div>
+<canvas id="fx"></canvas>
+
+<!-- Reward modal -->
+<div class="overlay" id="reward">
+  <div class="modal">
+    <div class="chest-wrap"><div class="rays"></div><div class="glow"></div><svg viewBox="0 0 140 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="crA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5468"/><stop offset="1" stop-color="#c3142e"/></linearGradient><linearGradient id="ciA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d0a1e"/><stop offset="1" stop-color="#b3162f"/></linearGradient><linearGradient id="cgA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe98a"/><stop offset=".5" stop-color="#ffc21a"/><stop offset="1" stop-color="#d98c00"/></linearGradient><radialGradient id="cmA" cx=".5" cy=".7" r=".7"><stop offset="0" stop-color="#fff8c2"/><stop offset=".6" stop-color="#ffd23a"/><stop offset="1" stop-color="#f0a400"/></radialGradient></defs><path d="M16 58 L28 18 Q70 4 112 18 L124 58 Z" fill="url(#ciA)"/><path d="M28 18 Q70 4 112 18" fill="none" stroke="url(#cgA)" stroke-width="6" stroke-linecap="round"/><path d="M34 15 L42 13 L36 58 L27 58 Z M98 13 L106 15 L113 58 L104 58 Z" fill="url(#cgA)" opacity=".85"/><ellipse cx="70" cy="58" rx="52" ry="13" fill="url(#cmA)"/><circle cx="46" cy="50" r="9" fill="url(#cgA)" stroke="#d98c00" stroke-width="1.5"/><circle cx="64" cy="45" r="10" fill="url(#cgA)" stroke="#d98c00" stroke-width="1.5"/><circle cx="84" cy="48" r="9.5" fill="url(#cgA)" stroke="#d98c00" stroke-width="1.5"/><circle cx="98" cy="54" r="8" fill="url(#cgA)" stroke="#d98c00" stroke-width="1.5"/><circle cx="74" cy="38" r="8" fill="url(#cgA)" stroke="#d98c00" stroke-width="1.5"/><path d="M58 26 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z M96 30 l1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5 -4 -4 -1.5 4 -1.5z" fill="#fff"/><rect x="12" y="58" width="116" height="54" rx="10" fill="url(#crA)" stroke="#9e0f26" stroke-opacity=".35" stroke-width="2"/><rect x="12" y="58" width="116" height="10" fill="url(#cgA)"/><rect x="28" y="58" width="11" height="54" fill="url(#cgA)"/><rect x="101" y="58" width="11" height="54" fill="url(#cgA)"/><rect x="16" y="72" width="8" height="34" rx="4" fill="#fff" opacity=".18"/><rect x="58" y="62" width="24" height="28" rx="5" fill="url(#cgA)" stroke="#b87400" stroke-width="1.5"/><circle cx="70" cy="73" r="4" fill="#7a3d00"/><rect x="68.3" y="74" width="3.4" height="9" rx="1.5" fill="#7a3d00"/></svg></div>
+    <h2>Boom! You won</h2>
+    <div class="total"><span class="coin-ico lg"></span><span class="grad" id="rewardTotal">0</span></div>
+    <div class="total-sub">coins</div>
+    <label class="field" id="field">
+      <input id="username" type="text" placeholder="@your_username" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="25" enterkeyhint="done">
+      <span class="verify" id="verify">Verify</span>
+    </label>
+    <button class="btn" id="claimBtn">Claim</button>
+  </div>
+</div>
+
+<!-- Processing -->
+<div class="overlay light" id="processing">
+  <div class="modal proc-modal">
+    <div class="loader"><i></i><i></i></div>
+    <p id="procText">Sending coins to @username...</p>
+    <small>Please don't close this page</small>
+  </div>
+</div>
+
+<!-- Success -->
+<div class="overlay success" id="success">
+  <canvas id="confetti"></canvas>
+  <div class="success-inner">
+    <div class="chest-wrap big"><div class="rays"></div><div class="glow"></div><svg viewBox="0 0 140 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="crB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5468"/><stop offset="1" stop-color="#c3142e"/></linearGradient><linearGradient id="ciB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d0a1e"/><stop offset="1" stop-color="#b3162f"/></linearGradient><linearGradient id="cgB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe98a"/><stop offset=".5" stop-color="#ffc21a"/><stop offset="1" stop-color="#d98c00"/></linearGradient><radialGradient id="cmB" cx=".5" cy=".7" r=".7"><stop offset="0" stop-color="#fff8c2"/><stop offset=".6" stop-color="#ffd23a"/><stop offset="1" stop-color="#f0a400"/></radialGradient></defs><path d="M16 58 L28 18 Q70 4 112 18 L124 58 Z" fill="url(#ciB)"/><path d="M28 18 Q70 4 112 18" fill="none" stroke="url(#cgB)" stroke-width="6" stroke-linecap="round"/><path d="M34 15 L42 13 L36 58 L27 58 Z M98 13 L106 15 L113 58 L104 58 Z" fill="url(#cgB)" opacity=".85"/><ellipse cx="70" cy="58" rx="52" ry="13" fill="url(#cmB)"/><circle cx="46" cy="50" r="9" fill="url(#cgB)" stroke="#d98c00" stroke-width="1.5"/><circle cx="64" cy="45" r="10" fill="url(#cgB)" stroke="#d98c00" stroke-width="1.5"/><circle cx="84" cy="48" r="9.5" fill="url(#cgB)" stroke="#d98c00" stroke-width="1.5"/><circle cx="98" cy="54" r="8" fill="url(#cgB)" stroke="#d98c00" stroke-width="1.5"/><circle cx="74" cy="38" r="8" fill="url(#cgB)" stroke="#d98c00" stroke-width="1.5"/><path d="M58 26 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z M96 30 l1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5 -4 -4 -1.5 4 -1.5z" fill="#fff"/><rect x="12" y="58" width="116" height="54" rx="10" fill="url(#crB)" stroke="#9e0f26" stroke-opacity=".35" stroke-width="2"/><rect x="12" y="58" width="116" height="10" fill="url(#cgB)"/><rect x="28" y="58" width="11" height="54" fill="url(#cgB)"/><rect x="101" y="58" width="11" height="54" fill="url(#cgB)"/><rect x="16" y="72" width="8" height="34" rx="4" fill="#fff" opacity=".18"/><rect x="58" y="62" width="24" height="28" rx="5" fill="url(#cgB)" stroke="#b87400" stroke-width="1.5"/><circle cx="70" cy="73" r="4" fill="#7a3d00"/><rect x="68.3" y="74" width="3.4" height="9" rx="1.5" fill="#7a3d00"/></svg></div>
+    <h2>Congratulations!</h2>
+    <p class="sent-to" id="sentTo"></p>
+    <div class="total"><span class="coin-ico lg"></span><span class="grad" id="finalTotal">0</span></div>
+    <div class="total-sub">coins claimed</div>
+    <button class="btn" id="againBtn">Play again</button>
+  </div>
+</div>
+
+<script>
+/* ===== Shared engine: state, HUD, particles, reward flow ===== */
+const CFG = { PROCESS_MS: 1500, HITS: 3 };
+const $ = s => document.querySelector(s);
+const S = { coins: 0, hits: 0, done: false, user: '' };
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const rand = (a, b) => a + Math.random() * (b - a);
+const randStep = (a, b, s) => a + Math.floor(Math.random() * ((b - a) / s + 1)) * s;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const DPR = () => Math.min(window.devicePixelRatio || 1, 2.5);
+const easeOutBack = t => { const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+const easeInOut = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const stageEl = $('#stage');
+function toClient(x, y) { const r = stageEl.getBoundingClientRect(); return [r.left + x, r.top + y]; }
+
+/* ---------- HUD ---------- */
+const coinEl = $('#coinCount'), pill = $('#pill'), dots = [...document.querySelectorAll('.dot')], progLabel = $('#progLabel');
+function tweenNumber(el, from, to, dur, cb) {
+  const t0 = performance.now();
+  (function step(t) {
+    const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = fmt(from + (to - from) * e);
+    if (p < 1) requestAnimationFrame(step); else cb && cb();
+  })(t0);
+}
+let lastBump = 0;
+function bumpPill() {
+  const n = performance.now(); if (n - lastBump < 110) return; lastBump = n;
+  pill.classList.remove('bump'); void pill.offsetWidth; pill.classList.add('bump');
+}
+function addCoins(n) { const from = S.coins; S.coins += n; tweenNumber(coinEl, from, S.coins, 650); }
+function markHit() {
+  if (S.hits >= CFG.HITS) return;
+  dots[S.hits].classList.add('on'); S.hits++;
+  progLabel.textContent = S.hits + ' / ' + CFG.HITS;
+  if (S.hits >= CFG.HITS) { S.done = true; setTimeout(openReward, 1300); }
+}
+function floatText(x, y, txt, cls = '') {
+  const el = document.createElement('div');
+  el.className = 'float ' + cls; el.textContent = txt;
+  el.style.left = x + 'px'; el.style.top = y + 'px';
+  document.body.appendChild(el); setTimeout(() => el.remove(), 1200);
+}
+function jolt() { stageEl.classList.remove('jolt'); void stageEl.offsetWidth; stageEl.classList.add('jolt'); }
+
+/* ---------- Canvas drawing helpers ---------- */
+function star(ctx, x, y, R, r, n) {
+  ctx.beginPath();
+  for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, rr = i % 2 ? r : R; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  ctx.closePath();
+}
+function rrect(ctx, x, y, w, h, r) {
+  const [tl, tr, br, bl] = Array.isArray(r) ? r : [r, r, r, r];
+  ctx.beginPath(); ctx.moveTo(x + tl, y); ctx.lineTo(x + w - tr, y); ctx.quadraticCurveTo(x + w, y, x + w, y + tr);
+  ctx.lineTo(x + w, y + h - br); ctx.quadraticCurveTo(x + w, y + h, x + w - br, y + h); ctx.lineTo(x + bl, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - bl); ctx.lineTo(x, y + tl); ctx.quadraticCurveTo(x, y, x + tl, y); ctx.closePath();
+}
+function drawCoin(ctx, x, y, r, spin = 1, alpha = 1) {
+  if (r <= .5) return;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.scale(Math.max(.14, Math.abs(spin)), 1);
+  const g = ctx.createRadialGradient(-r * .35, -r * .4, r * .1, 0, 0, r);
+  g.addColorStop(0, '#fff6c4'); g.addColorStop(.35, '#ffd84a'); g.addColorStop(.8, '#f2ad00'); g.addColorStop(1, '#c98200');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
+  ctx.lineWidth = Math.max(1, r * .12); ctx.strokeStyle = 'rgba(160,95,0,.45)';
+  ctx.beginPath(); ctx.arc(0, 0, r * .68, 0, 7); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = Math.max(1, r * .1);
+  ctx.beginPath(); ctx.arc(0, 0, r * .9, Math.PI * 1.1, Math.PI * 1.6); ctx.stroke();
+  ctx.fillStyle = 'rgba(175,105,0,.55)'; star(ctx, 0, 0, r * .4, r * .17, 5); ctx.fill();
+  ctx.restore();
+}
+function goldGrad(ctx, x0, y0, x1, y1) {
+  const g = ctx.createLinearGradient(x0, y0, x1, y1);
+  g.addColorStop(0, '#ffe98a'); g.addColorStop(.5, '#ffc21a'); g.addColorStop(1, '#d98c00'); return g;
+}
+/* Red & gold treasure chest. (x,y) = center of base top edge, w = width, open 0..1, sq = squash */
+function drawChest(ctx, x, y, w, open = 0, sq = 0, rot = 0) {
+  const bh = w * .5, lh = w * .36, r = w * .09;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(1 + sq * .14, 1 - sq * .14);
+  if (open > .02) { // glow + coins inside
+    const gg = ctx.createRadialGradient(0, 0, 2, 0, 0, w * .8);
+    gg.addColorStop(0, `rgba(255,224,100,${.95 * open})`); gg.addColorStop(1, 'rgba(255,224,100,0)');
+    ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, -w * .05, w * .8, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ffd23a'; ctx.beginPath(); ctx.ellipse(0, 0, w * .44, w * .09 + open * w * .05, 0, 0, 7); ctx.fill();
+    for (let i = -2; i <= 2; i++) drawCoin(ctx, i * w * .15, -open * w * .07 - Math.abs(i % 2) * w * .03, w * .07, 1, open);
+  }
+  // base
+  const bg = ctx.createLinearGradient(0, 0, 0, bh); bg.addColorStop(0, '#ff5468'); bg.addColorStop(1, '#c3142e');
+  rrect(ctx, -w / 2, 0, w, bh, [2, 2, r, r]); ctx.fillStyle = bg; ctx.fill();
+  ctx.save(); ctx.clip();
+  ctx.fillStyle = goldGrad(ctx, -w / 2, 0, w / 2, bh);
+  ctx.fillRect(-w / 2, 0, w, w * .08); ctx.fillRect(-w * .36, 0, w * .09, bh); ctx.fillRect(w * .27, 0, w * .09, bh);
+  ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(-w * .46, w * .14, w * .05, bh * .6);
+  ctx.restore();
+  ctx.lineWidth = Math.max(1, w * .02); ctx.strokeStyle = 'rgba(120,10,30,.35)'; rrect(ctx, -w / 2, 0, w, bh, [2, 2, r, r]); ctx.stroke();
+  // lid (hinged at back; opening lifts & flattens it)
+  ctx.save();
+  ctx.translate(0, -open * lh * .55); ctx.rotate(-open * .12); ctx.scale(1, 1 - open * .45);
+  ctx.beginPath(); ctx.moveTo(-w / 2, 0); ctx.lineTo(-w / 2, -lh * .5);
+  ctx.bezierCurveTo(-w / 2, -lh * 1.15, w / 2, -lh * 1.15, w / 2, -lh * .5); ctx.lineTo(w / 2, 0); ctx.closePath();
+  const lg = ctx.createLinearGradient(0, -lh, 0, 0); lg.addColorStop(0, '#ff6b7d'); lg.addColorStop(1, '#d81e3a');
+  ctx.fillStyle = lg; ctx.fill(); ctx.stroke();
+  ctx.save(); ctx.clip();
+  ctx.fillStyle = goldGrad(ctx, -w / 2, -lh, w / 2, 0);
+  ctx.fillRect(-w / 2, -w * .07, w, w * .07); ctx.fillRect(-w * .36, -lh, w * .09, lh); ctx.fillRect(w * .27, -lh, w * .09, lh);
+  ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.ellipse(-w * .12, -lh * .62, w * .2, lh * .1, -.1, 0, 7); ctx.fill();
+  ctx.restore(); ctx.restore();
+  // lock
+  ctx.fillStyle = goldGrad(ctx, -w * .08, -w * .04, w * .08, w * .18);
+  rrect(ctx, -w * .085, -w * .03 - open * w * .02, w * .17, w * .2, w * .03); ctx.fill();
+  ctx.fillStyle = '#7a3d00'; ctx.beginPath(); ctx.arc(0, w * .05, w * .028, 0, 7); ctx.fill(); ctx.fillRect(-w * .012, w * .05, w * .024, w * .06);
+  ctx.restore();
+}
+
+/* ---------- FX layer (coin bursts, sparkles, coins flying to the counter) ---------- */
+const fx = $('#fx'), fctx = fx.getContext('2d'); let FW = 0, FH = 0;
+function sizeFx() { const d = DPR(); FW = innerWidth; FH = innerHeight; fx.width = FW * d; fx.height = FH * d; fctx.setTransform(d, 0, 0, d, 0, 0); }
+sizeFx(); addEventListener('resize', sizeFx);
+const parts = [];
+const SPARK = ['#ffd84a', '#ffffff', '#FE2C55', '#25F4EE', '#ffb800'];
+function burst(x, y, n = 16) {
+  for (let i = 0; i < n; i++) parts.push({ k: 'b', x, y, vx: rand(-300, 300), vy: rand(-620, -220), r: rand(5, 10), sp: rand(0, 6), vs: rand(8, 16), life: 0, max: rand(.7, 1.15) });
+  for (let i = 0; i < n * .8; i++) { const a = rand(0, 6.28), s = rand(150, 420); parts.push({ k: 's', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: rand(3, 7), c: SPARK[i % SPARK.length], life: 0, max: rand(.4, .8) }); }
+}
+function flyToPill(x, y, n = 6) {
+  const r = pill.querySelector('.coin-ico').getBoundingClientRect(), x1 = r.left + r.width / 2, y1 = r.top + r.height / 2;
+  for (let i = 0; i < n; i++) parts.push({ k: 'f', x0: x + rand(-20, 20), y0: y + rand(-14, 14), cx: (x + x1) / 2 + rand(-120, 120), cy: Math.min(y, y1) - rand(20, 120), x1, y1, t: -i * .07, dur: rand(.55, .7), r: rand(9, 12) });
+}
+function flake(x, y) { parts.push({ k: 'fl', x, y, vx: rand(-90, 90), vy: rand(-160, -40), w: rand(3, 6), h: rand(2, 4), rot: rand(0, 6), vr: rand(-10, 10), c: Math.random() < .5 ? '#c9ced6' : '#eef0f4', life: 0, max: rand(.5, .9) }); }
+let fxLast = performance.now(), fxDirty = false;
+(function fxLoop(t) {
+  const dt = Math.min(.033, (t - fxLast) / 1000); fxLast = t;
+  if (parts.length || fxDirty) { fctx.clearRect(0, 0, FW, FH); fxDirty = parts.length > 0; }
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i];
+    if (p.k === 'f') {
+      p.t += dt / p.dur; if (p.t < 0) continue;
+      if (p.t >= 1) { parts.splice(i, 1); bumpPill(); continue; }
+      const e = easeInOut(p.t), u = 1 - e;
+      drawCoin(fctx, u * u * p.x0 + 2 * u * e * p.cx + e * e * p.x1, u * u * p.y0 + 2 * u * e * p.cy + e * e * p.y1, p.r * (1 - .4 * e), Math.cos(p.t * 14));
+      continue;
+    }
+    p.life += dt; const a = 1 - p.life / p.max;
+    if (a <= 0) { parts.splice(i, 1); continue; }
+    if (p.k === 'b') {
+      p.vy += 1150 * dt; p.vx *= .99; p.x += p.vx * dt; p.y += p.vy * dt; p.sp += p.vs * dt;
+      drawCoin(fctx, p.x, p.y, p.r, Math.cos(p.sp), Math.min(1, a * 1.8));
+    } else if (p.k === 's') {
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .93; p.vy *= .93;
+      fctx.globalAlpha = a; fctx.fillStyle = p.c; star(fctx, p.x, p.y, p.r * (.5 + .5 * a), p.r * .28, 4); fctx.fill(); fctx.globalAlpha = 1;
+    } else if (p.k === 'fl') {
+      p.vy += 700 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+      fctx.save(); fctx.globalAlpha = a; fctx.translate(p.x, p.y); fctx.rotate(p.rot); fctx.fillStyle = p.c; fctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); fctx.restore();
+    }
+  }
+  requestAnimationFrame(fxLoop);
+})(fxLast);
+
+/* Award coins at a screen point. count=true fills a progress dot. */
+function reward(x, y, amount, { count = true, big = true } = {}) {
+  floatText(x, y, '+' + fmt(amount), big ? '' : 'small');
+  burst(x, y, big ? 18 : 5);
+  flyToPill(x, y, big ? 7 : 2);
+  setTimeout(() => addCoins(amount), 480);
+  if (count) markHit();
+}
+
+/* ---------- Reward → Processing → Success ---------- */
+const show = id => $(id).classList.add('show'), hide = id => $(id).classList.remove('show');
+const input = $('#username'), field = $('#field'), verify = $('#verify');
+function openReward() {
+  $('#rewardTotal').textContent = '0'; show('#reward');
+  setTimeout(() => tweenNumber($('#rewardTotal'), 0, S.coins, 1100), 250);
+}
+function validUser() { return input.value.replace('@', '').length >= 3; }
+input.addEventListener('input', () => {
+  let v = input.value.replace(/[^a-zA-Z0-9._@]/g, '').replace(/@/g, '');
+  input.value = v ? '@' + v : '';
+  const ok = validUser();
+  verify.classList.toggle('ok', ok); verify.textContent = ok ? '✓ Verified' : 'Verify';
+  field.classList.remove('err');
+});
+function claim() {
+  if (!validUser()) { field.classList.remove('err'); void field.offsetWidth; field.classList.add('err'); input.focus(); return; }
+  S.user = input.value; input.blur();
+  hide('#reward');
+  const p = $('#procText'); p.textContent = 'Sending coins to ';
+  const b = document.createElement('b'); b.textContent = S.user; p.appendChild(b); p.appendChild(document.createTextNode('...'));
+  show('#processing');
+  setTimeout(() => { hide('#processing'); showSuccess(); }, CFG.PROCESS_MS);
+}
+$('#claimBtn').addEventListener('click', claim);
+input.addEventListener('keydown', e => { if (e.key === 'Enter') claim(); });
+function showSuccess() {
+  const st = $('#sentTo'); st.textContent = 'Sent to ';
+  const b = document.createElement('b'); b.textContent = S.user; st.appendChild(b);
+  $('#finalTotal').textContent = '0'; show('#success'); startConfetti();
+  setTimeout(() => tweenNumber($('#finalTotal'), 0, S.coins, 1200), 300);
+}
+$('#againBtn').addEventListener('click', () => { stopConfetti(); hide('#success'); resetAll(); });
+function resetAll() {
+  S.coins = 0; S.hits = 0; S.done = false; S.user = '';
+  coinEl.textContent = '0'; progLabel.textContent = '0 / ' + CFG.HITS;
+  dots.forEach(d => d.classList.remove('on'));
+  input.value = ''; verify.classList.remove('ok'); verify.textContent = 'Verify';
+  window.Game && Game.reset();
+}
+
+/* ---------- Confetti ---------- */
+const cf = $('#confetti'), cctx = cf.getContext('2d'); let conf = [], confOn = false, CW = 0, CH = 0, cLast = 0;
+const CCOL = ['#FE2C55', '#25F4EE', '#FFC83D', '#7C5CFF', '#3DDC84', '#FF8A00', '#ff7aa8'];
+function sizeConf() { const d = DPR(); CW = innerWidth; CH = innerHeight; cf.width = CW * d; cf.height = CH * d; cctx.setTransform(d, 0, 0, d, 0, 0); }
+function confPiece(initial) {
+  return { x: rand(0, CW), y: initial ? rand(-CH * 1.1, -10) : -20, w: rand(6, 11), h: rand(10, 17), vy: rand(110, 230), vx: rand(-35, 35),
+    rot: rand(0, 6.28), vr: rand(-5, 5), tilt: rand(0, 6.28), vt: rand(4, 9), c: CCOL[Math.floor(Math.random() * CCOL.length)], circ: Math.random() < .22 };
+}
+function startConfetti() { sizeConf(); conf = []; for (let i = 0; i < 170; i++) conf.push(confPiece(true)); confOn = true; cLast = performance.now(); requestAnimationFrame(confLoop); }
+function stopConfetti() { confOn = false; cctx.clearRect(0, 0, CW, CH); }
+function confLoop(t) {
+  if (!confOn) return;
+  const dt = Math.min(.033, (t - cLast) / 1000); cLast = t;
+  cctx.clearRect(0, 0, CW, CH);
+  for (const p of conf) {
+    p.tilt += p.vt * dt; p.rot += p.vr * dt; p.y += p.vy * dt; p.x += (p.vx + Math.sin(p.tilt) * 30) * dt;
+    if (p.y > CH + 30) Object.assign(p, confPiece(false));
+    cctx.save(); cctx.translate(p.x, p.y); cctx.rotate(p.rot); cctx.scale(1, Math.cos(p.tilt)); cctx.fillStyle = p.c;
+    if (p.circ) { cctx.beginPath(); cctx.arc(0, 0, p.w * .5, 0, 7); cctx.fill(); } else cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+    cctx.restore();
+  }
+  requestAnimationFrame(confLoop);
+}
+addEventListener('resize', () => { if (confOn) sizeConf(); });
+
+/* ---------- game-specific ---------- */
+/* ===== Coin Catch — falling coins ===== */
+(() => {
+  const cv = $('#game'), ctx = cv.getContext('2d'), hint = $('#hint');
+  let W = 0, H = 0, time = 0, items = [], coinT = .2, chestT = 1, moved = false;
+  const pouch = { x: 0, tx: 0, y: 0, w: 100, sq: 0, sqv: 0, tilt: 0 };
+  const sparkles = Array.from({ length: 14 }, () => ({ x: Math.random(), y: Math.random() * .8, p: rand(0, 6.28), r: rand(2, 4) }));
+
+  function resize() {
+    const r = stageEl.getBoundingClientRect(); W = r.width; H = r.height;
+    const d = DPR(); cv.width = Math.round(W * d); cv.height = Math.round(H * d); ctx.setTransform(d, 0, 0, d, 0, 0);
+    pouch.w = clamp(W * .28, 84, 124); pouch.y = H - pouch.w * .5 - 22;
+    if (!pouch.x) pouch.x = pouch.tx = W / 2;
+    pouch.x = pouch.tx = clamp(pouch.tx, pouch.w * .45, W - pouch.w * .45);
+  }
+  function setTarget(e) {
+    const r = cv.getBoundingClientRect();
+    pouch.tx = clamp(e.clientX - r.left, pouch.w * .45, W - pouch.w * .45);
+    if (!moved) { moved = true; hint.classList.add('hide'); }
+  }
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); setTarget(e); });
+  cv.addEventListener('pointermove', setTarget);
+
+  function spawn(type) {
+    const isChest = type === 'chest';
+    items.push({ type, x: rand(44, W - 44), y: -50, ph: rand(0, 6.28), sp: rand(0, 6), fade: 1,
+      vy: (isChest ? rand(.25, .31) : rand(.3, .46)) * Math.max(H, 480),
+      w: isChest ? clamp(W * .2, 58, 86) : 0, r: isChest ? 0 : rand(12, 16) });
+  }
+  function update(dt) {
+    time += dt;
+    if (!S.done) {
+      coinT -= dt; chestT -= dt;
+      if (coinT <= 0) { spawn('coin'); coinT = rand(.42, .8); }
+      if (chestT <= 0) { spawn('chest'); chestT = rand(1.9, 2.7); }
+    }
+    const px = pouch.x; pouch.x += (pouch.tx - pouch.x) * Math.min(1, dt * 16);
+    const vel = (pouch.x - px) / Math.max(dt, .001);
+    pouch.tilt += (clamp(vel / 2600, -.24, .24) - pouch.tilt) * Math.min(1, dt * 10);
+    pouch.sqv += (-pouch.sq * 260 - pouch.sqv * 13) * dt; pouch.sq += pouch.sqv * dt;
+    const mouthY = pouch.y - pouch.w * .27, half = pouch.w * .48;
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i], py = it.y;
+      it.y += it.vy * dt; it.sp += dt * 6;
+      it.dx = Math.sin(time * 1.6 + it.ph) * (it.type === 'chest' ? 14 : 6);
+      const x = it.x + it.dx;
+      if (S.done) { it.fade -= dt * 2.5; if (it.fade <= 0) { items.splice(i, 1); continue; } }
+      if (!S.done && py < mouthY && it.y >= mouthY && Math.abs(x - pouch.x) < half) {
+        items.splice(i, 1);
+        const [cx, cy] = toClient(pouch.x, mouthY - 16);
+        if (it.type === 'chest') { pouch.sqv += 7.5; reward(cx, cy - 20, [650, 700, 750, 800][Math.floor(Math.random() * 4)]); jolt(); }
+        else { pouch.sqv += 3; reward(cx, cy, 50, { count: false, big: false }); }
+        continue;
+      }
+      if (it.y > H + 70) items.splice(i, 1);
+    }
+  }
+  function drawPouch() {
+    const { x, y, w, sq, tilt } = pouch, h = w * .95;
+    ctx.fillStyle = 'rgba(22,24,35,.09)'; ctx.beginPath(); ctx.ellipse(x, y + h * .52, w * .42, w * .07, 0, 0, 7); ctx.fill();
+    ctx.save(); ctx.translate(x, y); ctx.rotate(tilt); ctx.scale(1 + sq * .14, 1 - sq * .14);
+    // body
+    ctx.beginPath(); ctx.moveTo(-w * .36, -h * .28);
+    ctx.bezierCurveTo(-w * .66, -h * .02, -w * .62, h * .5, 0, h * .5);
+    ctx.bezierCurveTo(w * .62, h * .5, w * .66, -h * .02, w * .36, -h * .28); ctx.closePath();
+    const g = ctx.createRadialGradient(-w * .18, -h * .02, w * .05, 0, h * .1, w * .7);
+    g.addColorStop(0, '#fff3b0'); g.addColorStop(.35, '#ffd23a'); g.addColorStop(.8, '#eaa200'); g.addColorStop(1, '#c47f00');
+    ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(150,90,0,.35)'; ctx.stroke();
+    // emblem
+    ctx.fillStyle = 'rgba(190,115,0,.45)'; star(ctx, 0, h * .18, w * .14, w * .06, 5); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = w * .04; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(-w * .05, h * .1, w * .38, Math.PI * .95, Math.PI * 1.2); ctx.stroke();
+    // ribbon
+    ctx.strokeStyle = '#FE2C55'; ctx.lineWidth = w * .07;
+    ctx.beginPath(); ctx.moveTo(-w * .42, -h * .14); ctx.quadraticCurveTo(0, -h * .06, w * .42, -h * .14); ctx.stroke();
+    ctx.fillStyle = '#FE2C55'; ctx.beginPath(); ctx.ellipse(w * .2, -h * .1, w * .07, w * .045, .4, 0, 7); ctx.fill();
+    // opening
+    const og = ctx.createLinearGradient(0, -h * .38, 0, -h * .2); og.addColorStop(0, '#5c3300'); og.addColorStop(1, '#9a5c00');
+    ctx.fillStyle = og; ctx.beginPath(); ctx.ellipse(0, -h * .29, w * .4, w * .11, 0, 0, 7); ctx.fill();
+    drawCoin(ctx, -w * .12, -h * .3, w * .07, .8, .9); drawCoin(ctx, w * .1, -h * .31, w * .065, .6, .9);
+    ctx.strokeStyle = goldGrad(ctx, -w * .4, 0, w * .4, 0); ctx.lineWidth = w * .06;
+    ctx.beginPath(); ctx.ellipse(0, -h * .29, w * .4, w * .11, 0, 0, 7); ctx.stroke();
+    ctx.restore();
+  }
+  function render() {
+    ctx.clearRect(0, 0, W, H);
+    for (const s of sparkles) { ctx.globalAlpha = .16 + .2 * Math.sin(time * 2 + s.p); ctx.fillStyle = '#ffc21a'; star(ctx, s.x * W, s.y * H, s.r, s.r * .3, 4); ctx.fill(); }
+    ctx.globalAlpha = 1;
+    for (const it of items) {
+      const x = it.x + (it.dx || 0);
+      ctx.globalAlpha = Math.max(0, it.fade);
+      if (it.type === 'coin') drawCoin(ctx, x, it.y, it.r, Math.cos(it.sp), Math.max(0, it.fade));
+      else {
+        const gg = ctx.createRadialGradient(x, it.y, 2, x, it.y, it.w * .95);
+        gg.addColorStop(0, 'rgba(255,214,80,.6)'); gg.addColorStop(1, 'rgba(255,214,80,0)');
+        ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x, it.y, it.w * .95, 0, 7); ctx.fill();
+        drawChest(ctx, x, it.y, it.w, 0, 0, Math.sin(time * 2 + it.ph) * .12);
+        ctx.fillStyle = '#fff'; star(ctx, x + it.w * .45, it.y - it.w * .35, 6 + Math.sin(time * 8 + it.ph) * 2, 2, 4); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    drawPouch();
+  }
+  let last = performance.now();
+  function loop(t) { const dt = Math.min(.033, (t - last) / 1000); last = t; update(dt); render(); requestAnimationFrame(loop); }
+
+  window.Game = { reset() { items = []; coinT = .2; chestT = .8; moved = false; hint.classList.remove('hide'); pouch.tx = W / 2; } };
+  addEventListener('resize', resize); resize(); requestAnimationFrame(loop);
+})();
+
+</script>
+</body>
+</html>
